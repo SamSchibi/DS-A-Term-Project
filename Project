@@ -1,1 +1,72 @@
-print("Hello, World!")
+import time
+
+BOARD_SIZE = 8
+KNIGHT_MOVES = [
+    (2, 1), (2, -1), (-2, 1), (-2, -1),
+    (1, 2), (1, -2), (-1, 2), (-1, -2)
+]
+
+#Sam DFS
+
+def is_valid(x, y, visited):
+    return 0 <= x < BOARD_SIZE and 0 <= y < BOARD_SIZE and (x, y) not in visited
+
+def dfs_leg(start, target):
+    """Finds a single DFS path between two squares."""
+    start_time = time.perf_counter()
+    stack = [(start, [start])]
+    visited = set()
+    nodes_explored = 0
+
+    while stack:
+        current_pos, path = stack.pop()
+        nodes_explored += 1
+
+        if current_pos == target:
+            elapsed_ms = (time.perf_counter() - start_time) * 1000
+            return path, nodes_explored, elapsed_ms
+
+        if current_pos not in visited:
+            visited.add(current_pos)
+            x, y = current_pos
+
+            for dx, dy in KNIGHT_MOVES:
+                next_x, next_y = x + dx, y + dy
+                if is_valid(next_x, next_y, visited):
+                    stack.append(((next_x, next_y), path + [(next_x, next_y)]))
+
+    return None, nodes_explored, 0
+
+#Run 5-Checkpoint Course
+if __name__ == "__main__":
+    start_pos = (7, 3)  # Bottom middle
+    checkpoints = [
+        (7, 0),  # Bottom-left corner
+        (0, 0),  # Top-left corner
+        (0, 7),  # Top-right corner
+        (7, 7),  # Bottom-right corner
+        (3, 3)   # Center
+    ]
+
+    current = start_pos
+    total_moves = 0
+    total_explored = 0
+    total_time = 0.0
+
+    print(f"Starting Knight at Bottom Middle: {start_pos}\n")
+
+    for i, target in enumerate(checkpoints, 1):
+        path, explored, elapsed_ms = dfs_leg(current, target)
+        moves = len(path) - 1
+
+        total_moves += moves
+        total_explored += explored
+        total_time += elapsed_ms
+
+        print(f"Checkpoint {i} ({current} -> {target}): {moves} moves | {explored} explored | {elapsed_ms:.4f} ms")
+        current = target
+
+    print("\n--- DFS Total Summary ---")
+    print(f"Total Moves:          {total_moves}")
+    print(f"Total Nodes Explored: {total_explored}")
+    print(f"Total Execution Time: {total_time:.4f} ms")
