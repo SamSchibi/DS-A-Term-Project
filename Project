@@ -1,4 +1,5 @@
 import time
+import heapq
 
 BOARD_SIZE = 8
 KNIGHT_MOVES = [
@@ -70,3 +71,109 @@ if __name__ == "__main__":
     print(f"Total Moves:          {total_moves}")
     print(f"Total Nodes Explored: {total_explored}")
     print(f"Total Execution Time: {total_time:.4f} ms")
+
+
+############################### Start of A* Portion ###############################
+
+
+class KnightPathfinder:   # Finds the shortest path from the begining to the goal
+
+    MOVES = [(1, 2), (2, 1), (2, -1), (1, -2), (-1, -2), (-2, -1), (-2, 1), (-1, 2)]
+
+    def __init__(self, size=8):
+        self.size = size
+        self.grid = self.make_grid()
+        self.start = None
+        self.goal = None
+        self.path = None
+        self.elapsed_ms = None
+        self.moves = None
+        self.total_moves = 0
+        self.total_ms = 0.0
+        self.legs = []
+
+    def make_grid(self):
+        return [(r, c) for r in range(self.size) for c in range(self.size)]
+
+    def neighbors(self, pos):
+        for dx, dy in self.MOVES:
+            nxt = (pos[0] + dx, pos[1] + dy)
+            if 0 <= nxt[0] < self.size and 0 <= nxt[1] < self.size:
+                yield nxt
+
+    def heuristic(self, pos):              #A knight moves two squares in one direction while moving on in the other for a total of 3 squares moved
+        dx = abs(pos[0] - self.goal[0])     # A heuristic is what makes A*, A*
+        dy = abs(pos[1] - self.goal[1])
+        return max((dx + 1) // 2, (dy + 1) // 2, (dx + dy + 2) // 3)
+
+    def search(self, start, goal):
+        self.start = start
+        self.goal = goal
+        self.path = None
+        t0 = time.perf_counter()
+
+        heap = [(self.heuristic(start), 0, start)]  
+        came_from = {start: None}
+        g = {start: 0}
+
+        while heap:
+            f, cost, cur = heapq.heappop(heap)
+            if cur == goal:
+                path = []
+                while cur is not None:
+                    path.append(cur)
+                    cur = came_from[cur]
+                self.path = path[::-1]
+                break
+            if cost > g[cur]:
+                continue
+            for nxt in self.neighbors(cur):
+                new_cost = cost + 1
+                if new_cost < g.get(nxt, float("inf")):
+                    g[nxt] = new_cost
+                    came_from[nxt] = cur
+                    heapq.heappush(heap, (new_cost + self.heuristic(nxt), new_cost, nxt))
+
+        self.elapsed_ms = (time.perf_counter() - t0) * 1000
+
+        if self.path is not None:
+            self.moves = len(self.path) - 1
+            self.total_moves += self.moves
+            self.total_ms += self.elapsed_ms
+            self.legs.append((start, goal, self.moves, self.elapsed_ms))
+
+        self.display()     #Runs display
+        return self.path
+
+    def display(self):           # Displays results
+        if self.start is None:
+            print("Nothing to display.")
+            return
+
+        print("***************************************")
+        print(f"Start: {self.start}")
+        print(f"End: {self.goal}")
+
+        if self.path is None:
+            print("Path:   No path found.")
+        else:
+            print("Path:   " + " -> ".join(str(p) for p in self.path))
+            print(f"Moves:  {self.moves}")
+        print(f"Time:   {self.elapsed_ms:.4f} ms")
+        print("***************************************")
+
+    def display_totals(self):                   #Displays totals
+        print("########################################")
+        print(f"Total number of moves: {self.total_moves}")
+        print(f"Total amount of time:  {self.total_ms:.4f} ms")
+        print("########################################")
+
+############################### End of A* coding Portion ##############################
+path = KnightPathfinder()
+path.search((3, 7), (7, 7))
+path.search(path.goal, (7, 0))
+path.search(path.goal, (0, 7))
+path.search(path.goal, (0, 0))
+path.search(path.goal, (3, 3))
+
+path.display_totals()
