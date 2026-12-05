@@ -2,76 +2,97 @@ import time
 import heapq
 import sys
 
-BOARD_SIZE = 8
-KNIGHT_MOVES = [
-    (2, 1), (2, -1), (-2, 1), (-2, -1),
-    (1, 2), (1, -2), (-1, 2), (-1, -2)
-]
+############################### Start of DFS Portion ###############################
 
-#Sam DFS
-
-def is_valid(x, y, visited):
-    return 0 <= x < BOARD_SIZE and 0 <= y < BOARD_SIZE and (x, y) not in visited
-
-def dfs_leg(start, target):
-    """Finds a single DFS path between two squares."""
-    start_time = time.perf_counter()
-    stack = [(start, [start])]
-    visited = set()
-    nodes_explored = 0
-
-    while stack:
-        current_pos, path = stack.pop()
-        nodes_explored += 1
-
-        if current_pos == target:
-            elapsed_ms = (time.perf_counter() - start_time) * 1000
-            return path, nodes_explored, elapsed_ms
-
-        if current_pos not in visited:
-            visited.add(current_pos)
-            x, y = current_pos
-
-            for dx, dy in KNIGHT_MOVES:
-                next_x, next_y = x + dx, y + dy
-                if is_valid(next_x, next_y, visited):
-                    stack.append(((next_x, next_y), path + [(next_x, next_y)]))
-
-    return None, nodes_explored, 0
-
-#Run 5-Checkpoint Course
-if __name__ == "__main__":
-    start_pos = (7, 3)  # Bottom middle
-    checkpoints = [
-        (7, 0),  # Bottom-left corner
-        (0, 0),  # Top-left corner
-        (0, 7),  # Top-right corner
-        (7, 7),  # Bottom-right corner
-        (3, 3)   # Center
+class DFSPathfinder:
+    MOVES = [
+        (2, 1), (2, -1), (-2, 1), (-2, -1),
+        (1, 2), (1, -2), (-1, 2), (-1, -2)
     ]
 
-    current = start_pos
-    total_moves = 0
-    total_explored = 0
-    total_time = 0.0
+    def __init__(self, size=8):
+        self.size = size
+        self.start = None
+        self.goal = None
+        self.path = None
+        self.moves = 0
+        self.nodes_explored = 0
+        self.elapsed_ms = 0.0
+        self.total_moves = 0
+        self.total_explored = 0
+        self.total_ms = 0.0
 
-    print(f"Starting Knight at Bottom Middle: {start_pos}\n")
+    def is_valid(self, x, y, visited):
+        return 0 <= x < self.size and 0 <= y < self.size and (x, y) not in visited
 
-    for i, target in enumerate(checkpoints, 1):
-        path, explored, elapsed_ms = dfs_leg(current, target)
-        moves = len(path) - 1
+    def search(self, start, goal):
+        self.start = start
+        self.goal = goal
+        self.path = None
+        self.nodes_explored = 0
+        t0 = time.perf_counter()
 
-        total_moves += moves
-        total_explored += explored
-        total_time += elapsed_ms
+        stack = [(start, [start])]
+        visited = set()
 
-        print(f"Checkpoint {i} ({current} -> {target}): {moves} moves | {explored} explored | {elapsed_ms:.4f} ms")
-        current = target
+        while stack:
+            current_pos, current_path = stack.pop()
+            self.nodes_explored += 1
 
-    print("\n--- DFS Total Summary ---")
-    print(f"Total Moves:          {total_moves}")
-    print(f"Total Nodes Explored: {total_explored}")
-    print(f"Total Execution Time: {total_time:.4f} ms")
+            if current_pos == goal:
+                self.path = current_path
+                break
+
+            if current_pos not in visited:
+                visited.add(current_pos)
+                x, y = current_pos
+
+                for dx, dy in self.MOVES:
+                    next_x, next_y = x + dx, y + dy
+                    if self.is_valid(next_x, next_y, visited):
+                        stack.append(((next_x, next_y), current_path + [(next_x, next_y)]))
+
+        self.elapsed_ms = (time.perf_counter() - t0) * 1000
+
+        if self.path is not None:
+            self.moves = len(self.path) - 1
+            self.total_moves += self.moves
+            self.total_explored += self.nodes_explored
+            self.total_ms += self.elapsed_ms
+
+        self.display()
+        return self.path
+
+    def display(self):
+        print("***************************************")
+        print(f"Start:    {self.start}")
+        print(f"End:      {self.goal}")
+        if self.path is None:
+            print("Path:     No path found.")
+        else:
+            print("Path:     " + " -> ".join(str(p) for p in self.path))
+            print(f"Moves:    {self.moves}")
+            print(f"Explored: {self.nodes_explored}")
+        print(f"Time:     {self.elapsed_ms:.4f} ms")
+        print("***************************************")
+
+    def display_totals(self):
+        print("########################################")
+        print(f"DFS Total Moves:          {self.total_moves}")
+        print(f"DFS Total Nodes Explored: {self.total_explored}")
+        print(f"DFS Total Time:           {self.total_ms:.4f} ms")
+        print("########################################\n")
+
+############################### End of DFS Portion ###############################
+
+dfs = DFSPathfinder()
+dfs.search((3, 7), (7, 0))
+dfs.search(dfs.goal, (0, 0))
+dfs.search(dfs.goal, (0, 7))
+dfs.search(dfs.goal, (7, 7))
+dfs.search(dfs.goal, (3, 3))
+dfs.display_totals()
+
 
 
 ############################### Start of A* Portion ###############################
