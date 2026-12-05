@@ -191,6 +191,7 @@ class KnightPathfinder:   # Finds the shortest path from the begining to the goa
         print("########################################")
 
 ############################### End of A* coding Portion ##############################
+path = KnightPathfinder()
 path.search((7, 3), (7, 0))
 path.search(path.goal, (0, 0))
 path.search(path.goal, (0, 7))
