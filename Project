@@ -1,5 +1,6 @@
 import time
 import heapq
+import sys
 
 BOARD_SIZE = 8
 KNIGHT_MOVES = [
@@ -177,3 +178,113 @@ path.search(path.goal, (0, 0))
 path.search(path.goal, (3, 3))
 
 path.display_totals()
+
+# Dijkstra
+
+class Edge:
+    def __init__(self, weight, start, destination):
+        self.weight = weight
+        self.start = start
+        self.destination = destination
+
+class Node:
+    def __init__(self, x, y):
+        self.position = (x,y)
+        self.x = x
+        self.y = y
+        self.prevPos = None
+        self.adjacenciesList = []
+        self.minDistance = sys.maxsize
+
+class Dijkstra:
+    def findRoute(self, start, destination):
+
+        self.nodesExplored = 0
+        queue = []
+        start.minDistance = 0
+        queue.append(start)
+
+        while queue:
+            currentPosition = queue[0]
+            for square in queue:
+                if square.minDistance < currentPosition.minDistance:
+                    currentPosition = square
+            queue.remove(currentPosition)
+            self.nodesExplored += 1
+
+            if currentPosition == destination:
+                break
+
+            for edge in currentPosition.adjacenciesList:
+                p = edge.start
+                v = edge.destination
+                newDistance = p.minDistance + edge.weight
+
+                if newDistance < v.minDistance:
+                    v.prevPos = p
+                    v.minDistance = newDistance
+                    if v not in queue:
+                        queue.append(v)
+
+    def getKnightRoute(self, targetNode):
+        route = []
+        node = targetNode
+        while node is not None:
+            route.append(node.position)
+            node = node.prevPos
+        route.reverse()
+        return route
+
+# Build board
+
+knightMoves = [(2, 1), (1, 2), (-1, 2), (-2, 1), (-2, -1), (-1, -2), (1, -2), (2, -1)]
+
+board = [[Node(x,y) for y in range(8)] for x in range(8)]
+
+for x in range(8):
+    for y in range(8):
+        for dx, dy in knightMoves:
+            nX = x + dx
+            nY = y + dy
+            if 0 <= nX < 8 and 0 <= nY < 8:
+                board [x][y].adjacenciesList.append(Edge(1, board[x][y], board[nX][nY]))
+
+def resetBoard():
+    for row in board:
+        for node in row:
+            node.minDistance = sys.maxsize
+            node.prevPos = None
+
+# Running program
+
+startingSquare = (3,7)
+
+checkpoints = [(7,0), (0,0), (0,7), (7,7), (3,3)]
+
+d = Dijkstra()
+current = startingSquare
+totalMoves = 0
+totalSpotsExplored = 0
+
+print("The knight starts at", startingSquare)
+
+for i, checkpoint in enumerate(checkpoints, 1):
+    resetBoard()
+
+    startNode = board[current[0]][current[1]]
+    targetNode = board[checkpoint[0]][checkpoint[1]]
+    d.findRoute(startNode, targetNode)
+
+    path = d.getKnightRoute(targetNode)
+    moves = targetNode.minDistance
+
+    print("Moves:", moves)
+    print("Explored:", d.nodesExplored)
+    print("Path", path)
+
+    totalMoves += moves
+    totalSpotsExplored += d.nodesExplored
+    current = checkpoint
+
+print("Total moves made:", totalMoves)
+print("Total squares explored:", totalSpotsExplored)
